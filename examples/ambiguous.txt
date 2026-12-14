@@ -1,0 +1,1 @@
+Make our URL service faster and more scalable. We have some traffic growth but no agreed latency target, peak QPS, analytics retention, or cloud budget.

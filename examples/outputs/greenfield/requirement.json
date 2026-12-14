@@ -1,0 +1,39 @@
+{
+  "title": "Scalable URL Shortener Service with REST APIs, Persistence, and Analytics",
+  "normalized_problem": "Design and implement a production-grade, horizontally scalable URL shortener service that exposes REST APIs to shorten long URLs (with optional custom aliases and TTL), performs low-latency HTTP 307 redirects backed by Cache-Aside and relational persistence, and captures asynchronous click analytics.",
+  "scenario_type": "greenfield",
+  "ambiguity_level": "low",
+  "functional_requirements": [
+    "POST /api/v1/urls: Validate long HTTP/HTTPS URL, allocate collision-free Base62 short code or custom alias, persist mapping, and warm cache",
+    "GET /r/{code}: Resolve short code via Cache-Aside (Redis/LRU) with DB fallback, enforce expiration (410 Gone), enqueue click telemetry, and issue 307 redirect",
+    "GET /api/v1/urls/{code}/analytics: Return total clicks, unique visitor hashes, User-Agent breakdown, and cache hit statistics",
+    "DELETE /api/v1/urls/{code}: Deactivate mapping and immediately invalidate cache entry",
+    "GET /health: Expose database, cache backend, and analytics queue readiness"
+  ],
+  "non_functional_requirements": [
+    "Low-latency redirects (p99 < 15ms) via read-through/cache-aside caching",
+    "High read scalability supporting 100:1 read-to-write ratio",
+    "Durable relational storage (PostgreSQL in production, SQLite for zero-config local execution)",
+    "Non-blocking analytics ingestion off the redirect critical path"
+  ],
+  "slo_targets": {
+    "redirect_p99_latency": "< 15ms",
+    "create_p99_latency": "< 50ms",
+    "availability": "99.95%"
+  },
+  "assumptions": [
+    "7-character Base62 codes (62^7 = 3.52 trillion combinations) provide ample keyspace with retry-on-collision",
+    "HTTP 307 Temporary Redirect is used instead of 301 so browsers do not bypass server-side click analytics",
+    "Client IP + User-Agent are SHA-256 hashed (truncated) to compute unique visitors without storing raw PII"
+  ],
+  "clarification_questions": [
+    "Should custom aliases be scoped per authenticated tenant or globally unique?",
+    "What is the required data retention period for granular click events?"
+  ],
+  "acceptance_criteria": [
+    "POST /api/v1/urls returns 201 Created with short code and short_path",
+    "GET /r/{code} returns 307 Temporary Redirect with Location and X-Cache headers",
+    "Unknown codes return 404 Not Found; expired codes return 410 Gone",
+    "GET /api/v1/urls/{code}/analytics accurately reflects redirect click counts and unique visitors"
+  ]
+}

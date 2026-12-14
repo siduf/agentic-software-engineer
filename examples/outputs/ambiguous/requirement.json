@@ -1,0 +1,38 @@
+{
+  "title": "URL Service Performance & Horizontal Scalability Modernization",
+  "normalized_problem": "Modernize the URL redirection and analytics service to handle unquantified traffic growth by establishing baseline SLOs, introducing multi-tier caching (Redis/LRU), decoupling synchronous analytics writes into an asynchronous batch worker, and horizontally scaling stateless API replicas.",
+  "scenario_type": "ambiguous",
+  "ambiguity_level": "high",
+  "functional_requirements": [
+    "Maintain high-speed short code creation and HTTP 307 redirection",
+    "Decouple analytics ingestion from the synchronous redirect request path",
+    "Provide operational health and cache telemetry endpoints for capacity planning"
+  ],
+  "non_functional_requirements": [
+    "Bounded redirect latency under burst read traffic (100:1 read-to-write ratio)",
+    "Cost-aware horizontal scalability within a modest cloud infrastructure footprint",
+    "Configurable analytics retention window with automated rollup/archival"
+  ],
+  "slo_targets": {
+    "redirect_p99_latency": "< 15ms (assumed baseline)",
+    "sustained_redirect_qps": "5,000 QPS peak (assumed baseline)",
+    "analytics_retention": "90 days raw click events, 2 years daily rollups (assumed)"
+  },
+  "assumptions": [
+    "Target peak traffic is assumed to be 5,000 redirect QPS and 50 write QPS until product confirms metrics",
+    "Target redirect latency SLO is p99 < 15ms at the API edge",
+    "Raw ClickEvent retention is capped at 90 days in PostgreSQL to bound storage costs",
+    "Single-region active-passive PostgreSQL + Redis cluster fits within initial cloud budget"
+  ],
+  "clarification_questions": [
+    "What are the current and 12-month projected peak QPS for both URL creation (writes) and redirects (reads)?",
+    "What is the target p95/p99 latency SLO for GET /r/{code} redirects?",
+    "How long must granular click telemetry (User-Agent, Referrer, timestamp) be retained vs. aggregate counters?",
+    "What is the monthly cloud infrastructure budget ceiling and multi-region availability requirement?"
+  ],
+  "acceptance_criteria": [
+    "All ambiguous constraints are explicitly documented as bounded engineering assumptions",
+    "Controlled autonomy gate captures human approval status before destructive or costly changes",
+    "Reference architecture and implementation pass automated verification tests"
+  ]
+}

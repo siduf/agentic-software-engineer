@@ -1,0 +1,96 @@
+{
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Define OpenAPI 3.1 Contract & Pydantic Schemas",
+      "phase": "design",
+      "description": "Specify request/response models (CreateURLRequest, CreateURLResponse, AnalyticsResponse) and OpenAPI 3.1 paths with status codes (201, 307, 404, 409, 410, 422).",
+      "depends_on": [],
+      "deliverable": "openapi.yaml & app/models.py Pydantic schemas",
+      "verification_step": "OpenAPI schema validator & Pydantic validation tests",
+      "risk": "low"
+    },
+    {
+      "id": "T2",
+      "title": "Design Relational Persistence Schema (URLRecord & ClickEvent)",
+      "phase": "data",
+      "description": "Implement SQLAlchemy 2.0 ORM models with primary keys, foreign key cascades, and indexes on created_at, expires_at, and code.",
+      "depends_on": [],
+      "deliverable": "app/models.py ORM entities",
+      "verification_step": "SQLAlchemy metadata creation & CRUD unit tests",
+      "risk": "low"
+    },
+    {
+      "id": "T3",
+      "title": "Implement Cache-Aside Layer with Safe Invalidation",
+      "phase": "caching_and_async",
+      "description": "Build URLCache supporting Redis with automatic fallback to thread-safe InMemoryLRUCache, TTL expiration checks, and explicit key eviction.",
+      "depends_on": [
+        "T1"
+      ],
+      "deliverable": "app/cache.py",
+      "verification_step": "test_cache_miss_then_hit & test_delete_url_invalidates_cache",
+      "risk": "medium"
+    },
+    {
+      "id": "T4",
+      "title": "Implement Asynchronous Analytics Event Buffer",
+      "phase": "caching_and_async",
+      "description": "Build AnalyticsBuffer to queue redirect click telemetry off the critical path, hash client identifiers for privacy, and batch-flush to ClickEvent and URLRecord.",
+      "depends_on": [
+        "T2"
+      ],
+      "deliverable": "app/analytics.py",
+      "verification_step": "test_analytics_increments_and_tracks_user_agents",
+      "risk": "medium"
+    },
+    {
+      "id": "T5",
+      "title": "Assemble FastAPI Service & Route Handlers",
+      "phase": "implementation",
+      "description": "Wire POST /api/v1/urls, GET /r/{code}, GET /api/v1/urls/{code}/analytics, DELETE /api/v1/urls/{code}, and GET /health with cache-aside and background analytics tasks.",
+      "depends_on": [
+        "T1",
+        "T2",
+        "T3",
+        "T4"
+      ],
+      "deliverable": "app/main.py",
+      "verification_step": "FastAPI TestClient integration suite",
+      "risk": "medium"
+    },
+    {
+      "id": "T6",
+      "title": "Execute Automated Unit, Integration & Edge-Case Test Suite",
+      "phase": "testing",
+      "description": "Verify URL creation, custom alias conflicts (409), cache HIT/MISS transitions, TTL expiry (410), cache invalidation on delete (204->404), and analytics accuracy.",
+      "depends_on": [
+        "T5"
+      ],
+      "deliverable": "tests/test_api.py & validation-report.json",
+      "verification_step": "Sandboxed pytest execution (9/9 passing)",
+      "risk": "low"
+    }
+  ],
+  "execution_waves": [
+    [
+      "T1",
+      "T2"
+    ],
+    [
+      "T3",
+      "T4"
+    ],
+    [
+      "T5"
+    ],
+    [
+      "T6"
+    ]
+  ],
+  "execution_notes": [
+    "Wave 1 (T1, T2) executes in parallel since API contract design and DB schema design have no mutual dependencies.",
+    "Wave 2 (T3, T4) executes in parallel to build the caching layer and async analytics buffer.",
+    "Wave 3 (T5) integrates all components into FastAPI endpoints, followed by Wave 4 (T6) automated verification."
+  ]
+}

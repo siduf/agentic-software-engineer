@@ -1,0 +1,46 @@
+{
+  "requirement_schema_valid": true,
+  "task_plan_schema_valid": true,
+  "task_dependencies_acyclic": true,
+  "parallel_execution_waves": [
+    [
+      "T1",
+      "T2"
+    ],
+    [
+      "T3",
+      "T4"
+    ],
+    [
+      "T5"
+    ],
+    [
+      "T6"
+    ]
+  ],
+  "openapi_contract_check": {
+    "valid": true,
+    "openapi_3_detected": true,
+    "paths_defined": [
+      "/health",
+      "/api/v1/urls",
+      "/r/{code}",
+      "/api/v1/urls/{code}/analytics",
+      "/api/v1/urls/{code}"
+    ],
+    "endpoint_count": 5
+  },
+  "implementation_ast_syntax_check": {
+    "blocks_checked": 1,
+    "syntax_valid": true,
+    "errors": []
+  },
+  "sandboxed_pytest_execution": {
+    "executed": true,
+    "passed": true,
+    "exit_code": 0,
+    "summary": "10 passed in 0.21s"
+  },
+  "secret_redaction_active": true,
+  "workspace_path_confinement_active": true
+}

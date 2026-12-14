@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "status": "APPROVED_BY_HUMAN",
+  "reason": "Explicit human sign-off provided for requirement assumptions and execution plan.",
+  "unresolved_questions": [
+    "What are the current and 12-month projected peak QPS for both URL creation (writes) and redirects (reads)?",
+    "What is the target p95/p99 latency SLO for GET /r/{code} redirects?",
+    "How long must granular click telemetry (User-Agent, Referrer, timestamp) be retained vs. aggregate counters?",
+    "What is the monthly cloud infrastructure budget ceiling and multi-region availability requirement?"
+  ],
+  "bound_assumptions": [
+    "Target peak traffic is assumed to be 5,000 redirect QPS and 50 write QPS until product confirms metrics",
+    "Target redirect latency SLO is p99 < 15ms at the API edge",
+    "Raw ClickEvent retention is capped at 90 days in PostgreSQL to bound storage costs",
+    "Single-region active-passive PostgreSQL + Redis cluster fits within initial cloud budget"
+  ],
+  "reviewer_note": "Approved baseline assumptions (5,000 peak redirect QPS, p99 < 15ms, 90-day raw analytics retention)."
+}

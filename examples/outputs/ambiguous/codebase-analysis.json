@@ -1,0 +1,260 @@
+{
+  "repository_path": "generated/url_shortener",
+  "is_brownfield_repo": true,
+  "detected_stack": [
+    "FastAPI",
+    "SQLAlchemy 2.0",
+    "Pydantic v2",
+    "Redis"
+  ],
+  "modules": [
+    {
+      "file": "app/__init__.py",
+      "classes": [],
+      "functions": [],
+      "lines_of_code": 0
+    },
+    {
+      "file": "app/analytics.py",
+      "classes": [
+        "PendingClick",
+        "AnalyticsBuffer"
+      ],
+      "functions": [],
+      "lines_of_code": 119
+    },
+    {
+      "file": "app/cache.py",
+      "classes": [
+        "CachedURL",
+        "URLCache"
+      ],
+      "functions": [],
+      "lines_of_code": 138
+    },
+    {
+      "file": "app/main.py",
+      "classes": [],
+      "functions": [
+        "init_db",
+        "lifespan",
+        "generate_code",
+        "_is_record_expired",
+        "root_dashboard",
+        "health_check",
+        "create_url",
+        "redirect_to_url",
+        "get_url_analytics",
+        "delete_url"
+      ],
+      "lines_of_code": 321
+    },
+    {
+      "file": "app/models.py",
+      "classes": [
+        "Base",
+        "URLRecord",
+        "ClickEvent",
+        "CreateURLRequest",
+        "CreateURLResponse",
+        "AnalyticsResponse",
+        "HealthResponse"
+      ],
+      "functions": [
+        "utc_now"
+      ],
+      "lines_of_code": 107
+    },
+    {
+      "file": "tests/test_api.py",
+      "classes": [],
+      "functions": [
+        "setup_function",
+        "test_health_endpoint",
+        "test_create_and_redirect",
+        "test_cache_miss_then_hit",
+        "test_custom_alias_and_conflict",
+        "test_unknown_code_returns_404",
+        "test_analytics_increments_and_tracks_user_agents",
+        "test_expired_url_returns_410_gone",
+        "test_delete_url_invalidates_cache_and_returns_404",
+        "test_invalid_url_rejected_with_422",
+        "test_root_dashboard"
+      ],
+      "lines_of_code": 139
+    }
+  ],
+  "api_endpoints": [
+    {
+      "method": "GET",
+      "path": "/",
+      "handler": "root_dashboard",
+      "file": "app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "handler": "health_check",
+      "file": "app/main.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/urls",
+      "handler": "create_url",
+      "file": "app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/r/{code}",
+      "handler": "redirect_to_url",
+      "file": "app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/urls/{code}/analytics",
+      "handler": "get_url_analytics",
+      "file": "app/main.py"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/urls/{code}",
+      "handler": "delete_url",
+      "file": "app/main.py"
+    }
+  ],
+  "data_models": [
+    {
+      "name": "Base",
+      "bases": [
+        "DeclarativeBase"
+      ],
+      "fields": [],
+      "file": "app/models.py"
+    },
+    {
+      "name": "URLRecord",
+      "bases": [
+        "Base"
+      ],
+      "fields": [
+        "code",
+        "original_url",
+        "created_at",
+        "expires_at",
+        "is_active",
+        "click_count"
+      ],
+      "file": "app/models.py"
+    },
+    {
+      "name": "ClickEvent",
+      "bases": [
+        "Base"
+      ],
+      "fields": [
+        "id",
+        "code",
+        "clicked_at",
+        "user_agent",
+        "referrer",
+        "client_hash"
+      ],
+      "file": "app/models.py"
+    },
+    {
+      "name": "CreateURLRequest",
+      "bases": [
+        "BaseModel"
+      ],
+      "fields": [
+        "url",
+        "custom_alias",
+        "expires_in_seconds"
+      ],
+      "file": "app/models.py"
+    },
+    {
+      "name": "CreateURLResponse",
+      "bases": [
+        "BaseModel"
+      ],
+      "fields": [
+        "code",
+        "short_path",
+        "original_url",
+        "created_at",
+        "expires_at"
+      ],
+      "file": "app/models.py"
+    },
+    {
+      "name": "AnalyticsResponse",
+      "bases": [
+        "BaseModel"
+      ],
+      "fields": [
+        "code",
+        "original_url",
+        "click_count",
+        "unique_visitors",
+        "created_at",
+        "expires_at",
+        "last_clicked_at",
+        "top_user_agents",
+        "cache_stats"
+      ],
+      "file": "app/models.py"
+    },
+    {
+      "name": "HealthResponse",
+      "bases": [
+        "BaseModel"
+      ],
+      "fields": [
+        "status",
+        "database",
+        "cache_backend",
+        "cache_stats",
+        "pending_analytics_events"
+      ],
+      "file": "app/models.py"
+    }
+  ],
+  "data_flows": [
+    "Write Flow: POST /api/v1/urls -> CreateURLRequest validation -> URLRecord DB insert -> URLCache write-through warmup",
+    "Read/Redirect Hot Path: GET /r/{code} -> URLCache.get(code) [Cache-Aside] -> DB fallback on MISS -> AnalyticsBuffer.enqueue() -> 307 Temporary Redirect",
+    "Invalidation Flow: DELETE /api/v1/urls/{code} -> URLRecord.is_active=False -> URLCache.invalidate(code)",
+    "Telemetry Flow: GET /api/v1/urls/{code}/analytics -> AnalyticsBuffer.flush() -> ClickEvent & URLRecord aggregation"
+  ],
+  "hot_paths_and_bottlenecks": [
+    "GET /r/{code} in app/main.py is the latency-critical redirect hot path (read:write ratio > 100:1).",
+    "Synchronous SQLite/PostgreSQL commits on every redirect degrade p99 latency under burst traffic unless offloaded to Cache-Aside (app/cache.py) and async batching (app/analytics.py).",
+    "Cache coherence risk: TTL expiration or URL deletion must immediately evict stale keys via URLCache.invalidate(code) to prevent redirecting to expired/deleted links."
+  ],
+  "impacted_components": [
+    {
+      "component": "app/main.py (redirect_to_url, create_url, delete_url)",
+      "impact_type": "Hot-Path & Cache Integration",
+      "reason": "Integrates cache-aside lookup before DB read, sets X-Cache headers, and triggers invalidation on delete/expiry.",
+      "risk": "medium"
+    },
+    {
+      "component": "app/cache.py (URLCache)",
+      "impact_type": "Caching Layer & Invalidation",
+      "reason": "Provides Redis + thread-safe LRU cache with TTL bounding and explicit key eviction.",
+      "risk": "medium"
+    },
+    {
+      "component": "app/analytics.py (AnalyticsBuffer)",
+      "impact_type": "Asynchronous Telemetry",
+      "reason": "Decouples click counter increments and ClickEvent writes from the synchronous redirect response.",
+      "risk": "medium"
+    },
+    {
+      "component": "tests/test_api.py",
+      "impact_type": "Verification Suite",
+      "reason": "Verifies public API backward compatibility, cache HIT/MISS transitions, expiry (410), and invalidation.",
+      "risk": "low"
+    }
+  ]
+}

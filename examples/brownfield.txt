@@ -1,0 +1,1 @@
+An existing URL shortener has high redirect latency. Inspect the repository, identify the hot path, propose and implement Redis caching with safe cache invalidation, and add tests without changing the public API.

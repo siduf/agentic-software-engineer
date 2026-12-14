@@ -1,0 +1,20 @@
+{
+  "repository_path": "none (greenfield)",
+  "is_brownfield_repo": false,
+  "detected_stack": [
+    "FastAPI",
+    "SQLAlchemy 2.0",
+    "Pydantic v2",
+    "Redis/LRU Cache"
+  ],
+  "modules": [],
+  "api_endpoints": [],
+  "data_models": [],
+  "data_flows": [
+    "Client -> POST /api/v1/urls -> FastAPI Validation -> SQLAlchemy Session -> URLCache Warmup",
+    "Client -> GET /r/{code} -> URLCache Lookup (HIT/MISS) -> AnalyticsBuffer Enqueue -> 307 Redirect",
+    "AnalyticsBuffer Worker -> Batch Flush -> ClickEvent & URLRecord.click_count Persistence"
+  ],
+  "hot_paths_and_bottlenecks": [],
+  "impacted_components": []
+}

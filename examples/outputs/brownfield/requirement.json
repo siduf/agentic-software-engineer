@@ -1,0 +1,34 @@
+{
+  "title": "Brownfield URL Shortener Hot-Path Redis Cache & Safe Invalidation",
+  "normalized_problem": "Eliminate synchronous database bottleneck on the GET /r/{code} redirect hot path in the existing FastAPI URL shortener by introducing a Redis/LRU Cache-Aside layer with strict TTL enforcement and deterministic cache invalidation on deletion or expiry, while preserving 100% public REST API backward compatibility.",
+  "scenario_type": "brownfield",
+  "ambiguity_level": "low",
+  "functional_requirements": [
+    "Preserve existing POST /api/v1/urls, GET /r/{code}, and GET /api/v1/urls/{code}/analytics endpoints without breaking changes",
+    "Serve GET /r/{code} redirects from Redis/in-memory LRU cache on cache HIT and populate cache on DB MISS",
+    "Emit X-Cache: HIT | MISS response header for observability and testability",
+    "Immediately evict cached short codes upon DELETE /api/v1/urls/{code} or TTL expiration",
+    "Offload click telemetry increments to an asynchronous batch buffer so redirects never block on DB writes"
+  ],
+  "non_functional_requirements": [
+    "Redirect hot-path p99 latency < 10ms on cache HIT",
+    "Graceful degradation to SQLAlchemy persistence if Redis is unreachable",
+    "Zero stale redirects after URL deletion or expiration"
+  ],
+  "slo_targets": {
+    "redirect_p99_cache_hit": "< 5ms",
+    "redirect_p99_cache_miss": "< 25ms",
+    "cache_hit_ratio_target": ">= 90%"
+  },
+  "assumptions": [
+    "Redis 7 is used in production via REDIS_URL; thread-safe in-memory LRU cache serves local/test runs",
+    "Short URL mappings are immutable once created except for soft-deletion or expiration"
+  ],
+  "clarification_questions": [],
+  "acceptance_criteria": [
+    "Warm redirects return 307 with X-Cache: HIT without querying URLRecord table",
+    "Cold redirects return 307 with X-Cache: MISS and populate the cache",
+    "Deleting a short URL evicts the cache key and subsequent GET /r/{code} returns 404",
+    "Expired URLs are evicted and return 410 Gone"
+  ]
+}
